@@ -1,0 +1,868 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Vikhyath Rai MS — Building Things That Think</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono:ital,wght@0,400;0,700;1,400&family=Syne:wght@400;700;800&family=DM+Sans:ital,wght@0,300;0,400;0,500;1,300&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#050810;--bg2:#0a0f1e;--bg3:#0f1629;--surface:#111827;--border:rgba(99,179,237,0.15);--border-bright:rgba(99,179,237,0.4);--cyan:#63b3ed;--cyan-dim:rgba(99,179,237,0.08);--cyan-glow:rgba(99,179,237,0.2);--green:#68d391;--green-dim:rgba(104,211,145,0.08);--purple:#b794f4;--purple-dim:rgba(183,148,244,0.08);--amber:#f6ad55;--red:#fc8181;--text:#e2e8f0;--text-muted:#718096;--text-dim:#4a5568;--font-display:'Syne',sans-serif;--font-mono:'Space Mono',monospace;--font-body:'DM Sans',sans-serif;--radius:12px;--radius-sm:8px;}
+*{margin:0;padding:0;box-sizing:border-box;}
+html{scroll-behavior:smooth;}
+body{background:var(--bg);color:var(--text);font-family:var(--font-body);font-size:16px;line-height:1.7;overflow-x:hidden;}
+#neural-canvas{position:fixed;top:0;left:0;width:100%;height:100%;pointer-events:none;z-index:0;opacity:0.35;}
+nav{position:fixed;top:0;left:0;right:0;z-index:200;display:flex;align-items:center;justify-content:space-between;padding:0 40px;height:52px;background:rgba(5,8,16,0.85);backdrop-filter:blur(20px);border-bottom:1px solid var(--border);}
+.nav-logo{font-family:var(--font-mono);font-size:13px;color:var(--cyan);letter-spacing:0.05em;text-decoration:none;}
+#progress-bar{position:fixed;top:52px;left:0;height:2px;background:linear-gradient(90deg,var(--cyan),var(--purple));z-index:201;transition:width 0.1s;width:0%;}
+section{position:relative;z-index:1;}
+#hero{min-height:100vh;display:flex;flex-direction:column;justify-content:center;padding:100px 60px 80px;position:relative;}
+.hero-badge{display:inline-flex;align-items:center;gap:8px;background:var(--cyan-dim);border:1px solid var(--border-bright);border-radius:100px;padding:6px 16px;font-family:var(--font-mono);font-size:11px;color:var(--cyan);letter-spacing:0.1em;margin-bottom:40px;width:fit-content;}
+.badge-dot{width:6px;height:6px;background:var(--green);border-radius:50%;animation:pulse 2s infinite;}
+@keyframes pulse{0%,100%{opacity:1;transform:scale(1);}50%{opacity:0.5;transform:scale(1.3);}}
+.hero-name{font-family:var(--font-display);font-size:clamp(52px,8vw,100px);font-weight:800;line-height:0.95;letter-spacing:-0.03em;margin-bottom:24px;}
+.hero-name .line1{color:var(--text);}
+.hero-name .line2{-webkit-text-stroke:1px var(--cyan);color:transparent;}
+.hero-tagline{font-family:var(--font-mono);font-size:14px;color:var(--cyan);letter-spacing:0.15em;margin-bottom:20px;opacity:0;animation:fadeUp 0.8s 0.5s forwards;}
+.hero-desc{font-size:18px;color:var(--text-muted);max-width:520px;line-height:1.8;margin-bottom:50px;opacity:0;animation:fadeUp 0.8s 0.7s forwards;}
+.hero-cta{display:flex;gap:16px;flex-wrap:wrap;opacity:0;animation:fadeUp 0.8s 0.9s forwards;}
+.btn-primary{display:inline-flex;align-items:center;gap:10px;background:var(--cyan);color:#050810;font-family:var(--font-mono);font-size:13px;font-weight:700;padding:14px 28px;border-radius:var(--radius-sm);text-decoration:none;letter-spacing:0.05em;transition:all 0.2s;border:none;cursor:pointer;}
+.btn-primary:hover{background:#90cdf4;transform:translateY(-1px);}
+.btn-ghost{display:inline-flex;align-items:center;gap:10px;background:transparent;color:var(--text);font-family:var(--font-mono);font-size:13px;padding:14px 28px;border-radius:var(--radius-sm);text-decoration:none;letter-spacing:0.05em;border:1px solid var(--border-bright);transition:all 0.2s;cursor:pointer;}
+.btn-ghost:hover{border-color:var(--cyan);color:var(--cyan);background:var(--cyan-dim);}
+.hero-stats{display:flex;gap:60px;margin-top:80px;padding-top:40px;border-top:1px solid var(--border);opacity:0;animation:fadeUp 0.8s 1.1s forwards;flex-wrap:wrap;}
+.stat-num{font-family:var(--font-display);font-size:36px;font-weight:800;color:var(--cyan);line-height:1;margin-bottom:4px;}
+.stat-label{font-family:var(--font-mono);font-size:11px;color:var(--text-muted);letter-spacing:0.1em;text-transform:uppercase;}
+.scroll-hint{position:absolute;bottom:40px;left:60px;display:flex;align-items:center;gap:12px;font-family:var(--font-mono);font-size:11px;color:var(--text-dim);letter-spacing:0.1em;}
+.scroll-line{width:40px;height:1px;background:var(--text-dim);animation:scrollLine 2s infinite;}
+@keyframes scrollLine{0%,100%{transform:scaleX(1);opacity:0.5;}50%{transform:scaleX(0.5);opacity:1;}}
+@keyframes fadeUp{from{opacity:0;transform:translateY(20px);}to{opacity:1;transform:translateY(0);}}
+.section-wrap{padding:100px 60px;max-width:1200px;margin:0 auto;}
+.section-label{font-family:var(--font-mono);font-size:11px;color:var(--cyan);letter-spacing:0.2em;text-transform:uppercase;margin-bottom:12px;display:flex;align-items:center;gap:12px;}
+.section-label::before{content:'';display:inline-block;width:24px;height:1px;background:var(--cyan);}
+.section-title{font-family:var(--font-display);font-size:clamp(32px,5vw,56px);font-weight:800;line-height:1.05;letter-spacing:-0.02em;margin-bottom:60px;}
+#about{background:linear-gradient(180deg,var(--bg) 0%,var(--bg2) 100%);border-top:1px solid var(--border);border-bottom:1px solid var(--border);}
+.about-grid{display:grid;grid-template-columns:1fr 1fr;gap:80px;align-items:start;}
+.about-text p{color:var(--text-muted);margin-bottom:20px;font-size:16px;}
+.about-text p strong{color:var(--cyan);font-weight:500;}
+.tech-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:12px;}
+.tech-card{background:var(--bg3);border:1px solid var(--border);border-radius:var(--radius-sm);padding:16px;transition:all 0.3s;}
+.tech-card:hover{border-color:var(--border-bright);background:var(--cyan-dim);transform:translateY(-2px);}
+.tech-card-label{font-family:var(--font-mono);font-size:10px;color:var(--cyan);letter-spacing:0.15em;text-transform:uppercase;margin-bottom:8px;}
+.tech-card-items{font-size:13px;color:var(--text-muted);line-height:1.6;}
+#experience{padding:100px 0;}
+.timeline{position:relative;padding-left:40px;}
+.timeline::before{content:'';position:absolute;left:0;top:0;bottom:0;width:1px;background:linear-gradient(180deg,var(--cyan),transparent);}
+.timeline-item{position:relative;margin-bottom:56px;padding-bottom:56px;border-bottom:1px solid var(--border);}
+.timeline-item:last-child{border-bottom:none;padding-bottom:0;}
+.timeline-dot{position:absolute;left:-46px;top:6px;width:12px;height:12px;border-radius:50%;background:var(--cyan);border:2px solid var(--bg);box-shadow:0 0 12px var(--cyan-glow);}
+.timeline-meta{display:flex;align-items:baseline;justify-content:space-between;flex-wrap:wrap;gap:8px;margin-bottom:6px;}
+.timeline-role{font-family:var(--font-display);font-size:20px;font-weight:700;color:var(--text);}
+.timeline-date{font-family:var(--font-mono);font-size:11px;color:var(--text-muted);letter-spacing:0.1em;}
+.timeline-company{font-family:var(--font-mono);font-size:12px;color:var(--cyan);letter-spacing:0.05em;margin-bottom:16px;}
+.timeline-bullets{list-style:none;display:flex;flex-direction:column;gap:10px;}
+.timeline-bullets li{color:var(--text-muted);font-size:14px;padding-left:20px;position:relative;line-height:1.7;}
+.timeline-bullets li::before{content:'→';position:absolute;left:0;color:var(--cyan);font-family:var(--font-mono);font-size:12px;}
+.tag{display:inline-block;background:var(--bg3);border:1px solid var(--border);border-radius:4px;padding:2px 8px;font-family:var(--font-mono);font-size:10px;color:var(--text-muted);margin:4px 4px 0 0;}
+#projects{background:var(--bg2);border-top:1px solid var(--border);border-bottom:1px solid var(--border);}
+.projects-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:24px;}
+.project-card{background:var(--bg3);border:1px solid var(--border);border-radius:var(--radius);padding:32px;position:relative;overflow:hidden;transition:all 0.3s;display:flex;flex-direction:column;}
+.project-card::before{content:'';position:absolute;top:0;left:0;right:0;height:2px;background:linear-gradient(90deg,transparent,var(--cyan),transparent);opacity:0;transition:opacity 0.3s;}
+.project-card:hover{border-color:var(--border-bright);transform:translateY(-4px);box-shadow:0 20px 60px rgba(0,0,0,0.5);}
+.project-card:hover::before{opacity:1;}
+.project-number{font-family:var(--font-mono);font-size:11px;color:var(--text-dim);margin-bottom:20px;}
+.project-title{font-family:var(--font-display);font-size:22px;font-weight:700;color:var(--text);margin-bottom:12px;line-height:1.2;}
+.project-desc{font-size:14px;color:var(--text-muted);line-height:1.7;flex:1;margin-bottom:24px;}
+.project-tags{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:20px;}
+.project-tag{background:var(--cyan-dim);border:1px solid var(--border-bright);border-radius:4px;padding:3px 10px;font-family:var(--font-mono);font-size:10px;color:var(--cyan);letter-spacing:0.05em;}
+.project-link{display:inline-flex;align-items:center;gap:8px;font-family:var(--font-mono);font-size:12px;color:var(--cyan);text-decoration:none;transition:gap 0.2s;}
+.project-link:hover{gap:12px;}
+#freelance{padding:100px 0;background:var(--bg);}
+.freelance-grid{display:grid;grid-template-columns:1fr 1.1fr;gap:80px;align-items:start;}
+.freelance-services{display:flex;flex-direction:column;gap:14px;}
+.service-card{background:var(--bg3);border:1px solid var(--border);border-radius:var(--radius-sm);padding:22px;transition:all 0.3s;display:flex;gap:16px;align-items:flex-start;}
+.service-card:hover{border-color:var(--border-bright);background:var(--cyan-dim);transform:translateX(4px);}
+.service-icon{width:44px;height:44px;border-radius:8px;background:var(--cyan-dim);border:1px solid var(--border-bright);display:flex;align-items:center;justify-content:center;font-size:20px;flex-shrink:0;}
+.service-name{font-family:var(--font-display);font-size:17px;font-weight:700;color:var(--text);margin-bottom:6px;}
+.service-desc{font-size:13px;color:var(--text-muted);line-height:1.6;margin-bottom:8px;}
+.service-rate{font-family:var(--font-mono);font-size:12px;color:var(--amber);letter-spacing:0.05em;}
+.freelance-right h3{font-family:var(--font-display);font-size:26px;font-weight:700;color:var(--text);margin-bottom:14px;}
+.freelance-right p{color:var(--text-muted);margin-bottom:20px;line-height:1.8;font-size:15px;}
+.avail-badges{display:flex;flex-direction:column;gap:10px;margin-bottom:28px;}
+.avail-badge{display:flex;align-items:center;gap:12px;padding:12px 16px;background:var(--bg3);border:1px solid var(--border);border-radius:var(--radius-sm);}
+.avail-badge span{font-family:var(--font-mono);font-size:12px;color:var(--text-muted);}
+.process-steps{display:flex;flex-direction:column;}
+.process-step{display:flex;gap:16px;align-items:flex-start;padding:14px 0;border-bottom:1px solid var(--border);}
+.process-step:last-child{border-bottom:none;}
+.step-num{font-family:var(--font-mono);font-size:11px;color:var(--cyan);width:20px;flex-shrink:0;margin-top:2px;}
+.step-text{font-size:14px;color:var(--text-muted);}
+.step-text strong{color:var(--text);display:block;margin-bottom:2px;font-size:14px;}
+#agent{background:var(--bg2);border-top:1px solid var(--border);border-bottom:1px solid var(--border);}
+.agent-wrap{max-width:820px;margin:0 auto;}
+.agent-header{text-align:center;margin-bottom:36px;}
+.agent-desc{font-size:15px;color:var(--text-muted);margin-top:8px;}
+.gemini-badge{display:inline-flex;align-items:center;gap:6px;background:rgba(104,211,145,0.08);border:1px solid rgba(104,211,145,0.3);border-radius:100px;padding:4px 14px;font-family:var(--font-mono);font-size:10px;color:var(--green);margin-top:12px;}
+
+.agent-window{background:var(--bg3);border:1px solid var(--border-bright);border-radius:var(--radius);overflow:hidden;box-shadow:0 0 60px rgba(99,179,237,0.05);}
+.agent-titlebar{background:var(--surface);border-bottom:1px solid var(--border);padding:12px 20px;display:flex;align-items:center;gap:12px;}
+.agent-dots{display:flex;gap:6px;}
+.agent-dot{width:10px;height:10px;border-radius:50%;}
+.agent-dot.red{background:#fc5753;}
+.agent-dot.yellow{background:#fdbc40;}
+.agent-dot.green{background:#33c748;}
+.agent-title-text{font-family:var(--font-mono);font-size:12px;color:var(--text-muted);flex:1;text-align:center;}
+.agent-status{font-family:var(--font-mono);font-size:10px;color:var(--green);display:flex;align-items:center;gap:6px;}
+.status-dot{width:6px;height:6px;border-radius:50%;background:var(--green);animation:pulse 2s infinite;}
+.agent-toolbar{display:flex;gap:8px;padding:10px 16px;background:rgba(17,24,39,0.6);border-bottom:1px solid var(--border);align-items:center;flex-wrap:wrap;}
+.toolbar-btn{display:flex;align-items:center;gap:6px;background:transparent;border:1px solid var(--border);border-radius:6px;padding:6px 12px;font-family:var(--font-mono);font-size:10px;color:var(--text-muted);cursor:pointer;transition:all 0.2s;letter-spacing:0.05em;}
+.toolbar-btn:hover{border-color:var(--border-bright);color:var(--cyan);background:var(--cyan-dim);}
+.toolbar-btn.active{border-color:var(--cyan);color:var(--cyan);background:var(--cyan-dim);}
+.toolbar-sep{width:1px;height:20px;background:var(--border);margin:0 2px;}
+.quick-prompts{display:flex;flex-wrap:wrap;gap:8px;padding:12px 20px;border-top:1px solid var(--border);background:var(--surface);}
+.quick-btn{background:transparent;border:1px solid var(--border);border-radius:100px;padding:5px 14px;font-family:var(--font-mono);font-size:10px;color:var(--text-muted);cursor:pointer;transition:all 0.2s;letter-spacing:0.03em;}
+.quick-btn:hover{border-color:var(--cyan);color:var(--cyan);background:var(--cyan-dim);}
+.agent-messages{height:400px;overflow-y:auto;padding:24px;display:flex;flex-direction:column;gap:16px;scroll-behavior:smooth;}
+.agent-messages::-webkit-scrollbar{width:3px;}
+.agent-messages::-webkit-scrollbar-thumb{background:var(--border);border-radius:2px;}
+.msg{display:flex;gap:12px;align-items:flex-start;}
+.msg.user{flex-direction:row-reverse;}
+.msg-avatar{width:32px;height:32px;border-radius:50%;flex-shrink:0;display:flex;align-items:center;justify-content:center;font-family:var(--font-mono);font-size:10px;font-weight:700;}
+.msg.assistant .msg-avatar{background:var(--cyan-dim);border:1px solid var(--border-bright);color:var(--cyan);}
+.msg.user .msg-avatar{background:var(--purple-dim);border:1px solid rgba(183,148,244,0.4);color:var(--purple);}
+.msg-bubble{max-width:78%;padding:12px 16px;border-radius:12px;font-size:14px;line-height:1.7;}
+.msg.assistant .msg-bubble{background:var(--surface);border:1px solid var(--border);color:var(--text);border-top-left-radius:4px;}
+.msg.user .msg-bubble{background:var(--cyan-dim);border:1px solid var(--border-bright);color:var(--text);border-top-right-radius:4px;}
+.email-draft{background:var(--bg3);border:1px solid var(--border-bright);border-radius:8px;padding:16px;margin-top:12px;}
+.email-draft-header{font-family:var(--font-mono);font-size:10px;color:var(--cyan);letter-spacing:0.1em;margin-bottom:10px;padding-bottom:8px;border-bottom:1px solid var(--border);display:flex;justify-content:space-between;align-items:center;}
+.email-draft pre{white-space:pre-wrap;color:var(--text-muted);font-family:var(--font-body);font-size:13px;line-height:1.8;}
+.copy-email-btn{background:var(--cyan-dim);border:1px solid var(--border-bright);border-radius:4px;padding:3px 10px;font-family:var(--font-mono);font-size:10px;color:var(--cyan);cursor:pointer;transition:all 0.2s;}
+.copy-email-btn:hover{background:var(--cyan);color:#050810;}
+.speak-row{display:flex;align-items:center;gap:8px;margin-top:8px;}
+.speak-indicator{display:inline-flex;align-items:center;gap:4px;font-family:var(--font-mono);font-size:10px;color:var(--green);opacity:0;transition:opacity 0.3s;}
+.speak-indicator.active{opacity:1;}
+.speak-bar{width:3px;border-radius:2px;background:var(--green);animation:speakBar 0.8s infinite alternate;}
+.speak-bar:nth-child(1){height:5px;}
+.speak-bar:nth-child(2){height:10px;animation-delay:0.1s;}
+.speak-bar:nth-child(3){height:14px;animation-delay:0.2s;}
+.speak-bar:nth-child(4){height:10px;animation-delay:0.3s;}
+.speak-bar:nth-child(5){height:5px;animation-delay:0.15s;}
+@keyframes speakBar{from{transform:scaleY(0.3);}to{transform:scaleY(1);}}
+.stop-speak-btn{background:transparent;border:1px solid var(--border);border-radius:4px;padding:2px 8px;font-family:var(--font-mono);font-size:9px;color:var(--text-dim);cursor:pointer;display:none;}
+.stop-speak-btn.visible{display:inline-block;}
+.stop-speak-btn:hover{border-color:var(--red);color:var(--red);}
+.agent-input-area{border-top:1px solid var(--border);padding:16px 20px;display:flex;gap:10px;align-items:flex-end;}
+.agent-input{flex:1;background:var(--bg3);border:1px solid var(--border);border-radius:var(--radius-sm);padding:12px 16px;color:var(--text);font-family:var(--font-body);font-size:14px;resize:none;min-height:44px;max-height:120px;outline:none;transition:border-color 0.2s;}
+.agent-input:focus{border-color:var(--border-bright);}
+.agent-input::placeholder{color:var(--text-dim);}
+#mic-btn{background:transparent;border:1px solid var(--border);border-radius:var(--radius-sm);width:44px;height:44px;display:flex;align-items:center;justify-content:center;cursor:pointer;transition:all 0.2s;flex-shrink:0;color:var(--text-muted);}
+#mic-btn:hover{border-color:var(--border-bright);color:var(--cyan);}
+#mic-btn.recording{border-color:var(--red);color:var(--red);background:rgba(252,129,129,0.08);animation:micPulse 1s infinite;}
+@keyframes micPulse{0%,100%{box-shadow:0 0 0 0 rgba(252,129,129,0.3);}50%{box-shadow:0 0 0 8px rgba(252,129,129,0);}}
+.agent-send{background:var(--cyan);border:none;border-radius:var(--radius-sm);width:44px;height:44px;display:flex;align-items:center;justify-content:center;cursor:pointer;transition:all 0.2s;flex-shrink:0;color:#050810;}
+.agent-send:hover{background:#90cdf4;transform:translateY(-1px);}
+.agent-send:disabled{opacity:0.4;cursor:not-allowed;transform:none;}
+.agent-typing{display:none;gap:4px;align-items:center;padding:12px 16px;background:var(--surface);border:1px solid var(--border);border-radius:12px;border-top-left-radius:4px;width:fit-content;}
+.agent-typing.active{display:flex;}
+.typing-dot{width:6px;height:6px;border-radius:50%;background:var(--text-dim);animation:typingBounce 1.2s infinite;}
+.typing-dot:nth-child(2){animation-delay:0.2s;}
+.typing-dot:nth-child(3){animation-delay:0.4s;}
+@keyframes typingBounce{0%,80%,100%{transform:translateY(0);opacity:0.4;}40%{transform:translateY(-6px);opacity:1;}}
+#contact{padding:100px 0;}
+.contact-grid{display:grid;grid-template-columns:1fr 1fr;gap:60px;align-items:start;}
+.contact-links{display:flex;flex-direction:column;gap:12px;}
+.contact-link{display:flex;align-items:center;gap:16px;padding:16px 20px;background:var(--bg3);border:1px solid var(--border);border-radius:var(--radius-sm);text-decoration:none;color:var(--text);transition:all 0.3s;}
+.contact-link:hover{border-color:var(--border-bright);background:var(--cyan-dim);transform:translateX(4px);}
+.contact-link-icon{width:40px;height:40px;border-radius:8px;background:var(--cyan-dim);border:1px solid var(--border-bright);display:flex;align-items:center;justify-content:center;flex-shrink:0;}
+.contact-link-label{font-family:var(--font-mono);font-size:10px;color:var(--text-dim);text-transform:uppercase;letter-spacing:0.1em;margin-bottom:2px;}
+.contact-link-value{font-size:14px;color:var(--text);}
+.contact-right h3{font-family:var(--font-display);font-size:26px;font-weight:700;margin-bottom:14px;}
+.contact-right p{color:var(--text-muted);margin-bottom:18px;line-height:1.8;font-size:15px;}
+footer{border-top:1px solid var(--border);padding:32px 60px;display:flex;justify-content:space-between;align-items:center;position:relative;z-index:1;}
+.footer-text{font-family:var(--font-mono);font-size:11px;color:var(--text-dim);letter-spacing:0.05em;}
+.footer-text span{color:var(--cyan);}
+.reveal{opacity:0;transform:translateY(24px);transition:all 0.65s ease;}
+.reveal.visible{opacity:1;transform:translateY(0);}
+@media(max-width:900px){nav{padding:0 24px;}#hero,.section-wrap{padding-left:24px;padding-right:24px;}.about-grid,.freelance-grid,.contact-grid{grid-template-columns:1fr;gap:40px;}.hero-stats{gap:28px;}.scroll-hint{left:24px;}footer{flex-direction:column;gap:12px;text-align:center;padding:24px;}}
+@media(max-width:600px){.projects-grid{grid-template-columns:1fr;}.tech-grid{grid-template-columns:1fr;}.hero-cta{flex-direction:column;}.hero-cta a,.hero-cta button{width:100%;justify-content:center;}}
+</style>
+</head>
+<body>
+<canvas id="neural-canvas"></canvas>
+<div id="progress-bar"></div>
+
+<!-- NAV -->
+<nav>
+  <a href="#hero" class="nav-logo">VR<span style="color:var(--text-muted)">_MS</span></a>
+  <span style="font-family:var(--font-mono);font-size:10px;color:var(--text-dim);letter-spacing:0.1em;">// building things that think</span>
+</nav>
+
+<!-- HERO -->
+<section id="hero">
+  <div class="hero-badge"><span class="badge-dot"></span>available · full-time &amp; freelance</div>
+  <h1 class="hero-name"><span class="line1">VIKHYATH</span><br><span class="line2">RAI MS</span></h1>
+  <p class="hero-tagline">// building things that think</p>
+  <p class="hero-desc">AI/ML Engineer &amp; Research enthusiast. I design systems that learn, reason, and act — from NLP pipelines to production-grade automation.</p>
+  <div class="hero-cta">
+    <a href="#projects" class="btn-primary">View my work →</a>
+    <a href="#agent" class="btn-ghost">Talk to VIKIAI ✦</a>
+    <a href="#freelance" class="btn-ghost">Hire me for freelance</a>
+  </div>
+  <div class="hero-stats">
+    <div><div class="stat-num">3+</div><div class="stat-label">Internships</div></div>
+    <div><div class="stat-num">9.18</div><div class="stat-label">CGPA</div></div>
+    <div><div class="stat-num">95%</div><div class="stat-label">Model Accuracy</div></div>
+    <div><div class="stat-num">10K+</div><div class="stat-label">Records Scraped</div></div>
+  </div>
+  <div class="scroll-hint"><div class="scroll-line"></div>scroll to explore</div>
+</section>
+
+<!-- ABOUT -->
+<section id="about">
+  <div class="section-wrap">
+    <div class="section-label">Who I am</div>
+    <h2 class="section-title reveal">AI-first.<br>Research-driven.</h2>
+    <div class="about-grid">
+      <div class="about-text reveal">
+        <p>I'm an AI/ML engineer from Karnataka, India, currently working as an <strong>Associate System Analyst at Solugenix India</strong> where I build intelligent automation systems for global investment management operations.</p>
+        <p>My focus is at the intersection of <strong>NLP, LLMs, and production AI</strong> — I don't just prototype, I build things that get deployed. From a DistilBERT classifier at ISRO achieving <strong>95%+ accuracy</strong> to a GPT-powered incident resolution assistant in production testing.</p>
+        <p>I believe the best AI systems solve real, painful problems — eliminating hours of manual work, scaling to thousands of data points, and doing it with <strong>privacy and precision</strong>.</p>
+        <p>When I'm not building, I'm exploring the frontier of large language models, agentic AI, and what it means to create machines that truly <strong>think and act</strong>.</p>
+      </div>
+      <div class="reveal">
+        <div class="tech-grid">
+          <div class="tech-card"><div class="tech-card-label">AI / ML</div><div class="tech-card-items">LLMs, NLP, DistilBERT, BERT, BART, OpenAI GPT, HuggingFace, sentence-transformers</div></div>
+          <div class="tech-card"><div class="tech-card-label">Backend</div><div class="tech-card-items">Python, FastAPI, Flask, Celery, SQLAlchemy, Pydantic, REST APIs</div></div>
+          <div class="tech-card"><div class="tech-card-label">Data</div><div class="tech-card-items">pandas, ChromaDB, SQLite, PostgreSQL, MSSQL, MySQL, Folium</div></div>
+          <div class="tech-card"><div class="tech-card-label">Frontend &amp; Tools</div><div class="tech-card-items">React, TypeScript, Docker, Selenium Grid, Git, Splunk, ServiceNow</div></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- EXPERIENCE -->
+<section id="experience">
+  <div class="section-wrap">
+    <div class="section-label">Work history</div>
+    <h2 class="section-title reveal">Where I've<br>built things.</h2>
+    <div class="timeline reveal">
+      <div class="timeline-item">
+        <div class="timeline-dot"></div>
+        <div class="timeline-meta"><div class="timeline-role">Associate System Analyst</div><div class="timeline-date">July 2025 – Present</div></div>
+        <div class="timeline-company">Solugenix India Pvt. Ltd. · Hyderabad</div>
+        <ul class="timeline-bullets">
+          <li>Python automation pipeline for global investment firm integrating Splunk, ServiceNow &amp; email reports — eliminated <strong style="color:var(--cyan)">6+ hours daily manual ops</strong>, replaced 2 FTEs across 5–6 teams.</li>
+          <li>Multi-stage pandas + win32com pipeline for extraction, validation, report generation — deployed as GUI standalone executable.</li>
+          <li><strong style="color:var(--cyan)">AI incident resolution assistant</strong> using OpenAI GPT API + NLP + custom knowledge base — currently in production testing.</li>
+        </ul>
+        <div style="margin-top:14px;"><span class="tag">Python</span><span class="tag">OpenAI GPT</span><span class="tag">Splunk</span><span class="tag">ServiceNow</span><span class="tag">pandas</span><span class="tag">NLP</span></div>
+      </div>
+      <div class="timeline-item">
+        <div class="timeline-dot" style="background:var(--purple);box-shadow:0 0 12px rgba(183,148,244,0.4)"></div>
+        <div class="timeline-meta"><div class="timeline-role">Research Engineering Trainee</div><div class="timeline-date">Feb 2025 – May 2025</div></div>
+        <div class="timeline-company" style="color:var(--purple)">LogicHive Solutions Pvt. Ltd. · Mangalore</div>
+        <ul class="timeline-bullets">
+          <li>Multi-site scraping pipeline (Selenium Grid + Celery + Docker) — extracted <strong style="color:var(--cyan)">10,000+ structured company profiles</strong>.</li>
+          <li>AI video editor (FastAPI + React) automating frame-matching, audio-syncing for educators.</li>
+          <li>Core audio pipeline: <strong style="color:var(--cyan)">OpenAI Whisper</strong> + ElevenLabs + FFMPEG — transitioned to production.</li>
+        </ul>
+        <div style="margin-top:14px;"><span class="tag">Selenium Grid</span><span class="tag">Docker</span><span class="tag">FastAPI</span><span class="tag">Whisper</span><span class="tag">ElevenLabs</span></div>
+      </div>
+      <div class="timeline-item">
+        <div class="timeline-dot" style="background:var(--green);box-shadow:0 0 12px rgba(104,211,145,0.4)"></div>
+        <div class="timeline-meta"><div class="timeline-role">Research Intern</div><div class="timeline-date">May 2024 – Jun 2024</div></div>
+        <div class="timeline-company" style="color:var(--green)">National Remote Sensing Centre, ISRO · Hyderabad</div>
+        <ul class="timeline-bullets">
+          <li>NLP pipeline crawling <strong style="color:var(--cyan)">1,000+ RSS sources daily</strong> — MarianMT multilingual translation + BART summarization.</li>
+          <li>Custom <strong style="color:var(--cyan)">DistilBERT classifier: 95%+ accuracy, F1=1.0</strong> chained with BERT NER + OpenCage geocoding.</li>
+          <li>Geospatial red zone maps across India via Flask + Folium — delivered to ISRO.</li>
+        </ul>
+        <div style="margin-top:14px;"><span class="tag">DistilBERT</span><span class="tag">BERT</span><span class="tag">BART</span><span class="tag">MarianMT</span><span class="tag">Flask</span><span class="tag">Folium</span></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- PROJECTS -->
+<section id="projects">
+  <div class="section-wrap">
+    <div class="section-label">Selected work</div>
+    <h2 class="section-title reveal">Projects that<br>ship to production.</h2>
+    <div class="projects-grid">
+      <div class="project-card reveal">
+        <div class="project-number">01 / featured</div>
+        <div class="project-title">Trust-Ad</div>
+        <p class="project-desc">Privacy-preserving ad targeting platform. All ML inference on-device — raw browsing data never leaves the machine. 5-level classification cascade with ChromaDB semantic caching and Llama 3.1 as final-stage classifier. 2.5× CPM premium for high-intent users.</p>
+        <div class="project-tags"><span class="project-tag">FastAPI</span><span class="project-tag">React</span><span class="project-tag">ChromaDB</span><span class="project-tag">Llama 3.1</span><span class="project-tag">scikit-learn</span></div>
+        <a href="https://github.com/vikhyath1608" class="project-link" target="_blank">View on GitHub →</a>
+      </div>
+      <div class="project-card reveal">
+        <div class="project-number">02</div>
+        <div class="project-title">Lightning Strike Damage Extractor</div>
+        <p class="project-desc">NLP pipeline for ISRO crawling 1,000+ RSS sources daily. DistilBERT classifier (95%+ accuracy, F1=1.0) chained with BERT NER and OpenCage geocoding. Geospatial red zone maps across India via Flask + Folium.</p>
+        <div class="project-tags"><span class="project-tag">DistilBERT</span><span class="project-tag">BART</span><span class="project-tag">MarianMT</span><span class="project-tag">Flask</span><span class="project-tag">Folium</span></div>
+        <a href="https://github.com/vikhyath1608" class="project-link" target="_blank">View on GitHub →</a>
+      </div>
+      <div class="project-card reveal">
+        <div class="project-number">03 / in progress</div>
+        <div class="project-title">Lexi-Act: Large Action Model</div>
+        <p class="project-desc">Voice-driven action model that interprets natural language and executes real-world computer automation. Speech recognition + NLP command parsing + automation engine — moving beyond chat to actual computer control.</p>
+        <div class="project-tags"><span class="project-tag">Speech Recognition</span><span class="project-tag">NLP</span><span class="project-tag">Automation</span><span class="project-tag">Python</span></div>
+        <a href="https://github.com/vikhyath1608" class="project-link" target="_blank">View on GitHub →</a>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- FREELANCE -->
+<section id="freelance">
+  <div class="section-wrap">
+    <div class="section-label">Open for freelance</div>
+    <h2 class="section-title reveal">Let me build your<br>next AI system.</h2>
+    <div class="freelance-grid">
+      <div class="freelance-services reveal">
+        <div class="service-card"><div class="service-icon">🧠</div><div><div class="service-name">AI / NLP Solutions</div><div class="service-desc">Custom LLM integrations, NLP pipelines, text classification, NER, semantic search, RAG systems, chatbots &amp; AI assistants.</div><div class="service-rate">from ₹15,000 / project</div></div></div>
+        <div class="service-card"><div class="service-icon">⚙️</div><div><div class="service-name">Workflow Automation</div><div class="service-desc">Python automation pipelines, ETL, report generation, API integrations, Selenium scraping, RPA — eliminate repetitive work.</div><div class="service-rate">from ₹10,000 / project</div></div></div>
+        <div class="service-card"><div class="service-icon">📊</div><div><div class="service-name">ML Model Development</div><div class="service-desc">Custom ML models, HuggingFace fine-tuning, classification, clustering, recommendation systems — from dataset to deployment.</div><div class="service-rate">from ₹20,000 / project</div></div></div>
+        <div class="service-card"><div class="service-icon">🌐</div><div><div class="service-name">Full-stack AI Apps</div><div class="service-desc">End-to-end AI-powered web apps using FastAPI + React. From ML APIs to polished UI — production-ready and documented.</div><div class="service-rate">from ₹25,000 / project</div></div></div>
+      </div>
+      <div class="freelance-right reveal">
+        <h3>Why work with me?</h3>
+        <p>I don't just deliver code — I deliver working systems. Every project I've touched has gone to production: ISRO's lightning tracker, Solugenix's automation pipeline, LogicHive's AI video editor. I build for real use, not demos.</p>
+        <div class="avail-badges">
+          <div class="avail-badge"><div style="width:8px;height:8px;border-radius:50%;background:var(--green);animation:pulse 2s infinite;flex-shrink:0"></div><span>Available for freelance projects now</span></div>
+          <div class="avail-badge"><div style="width:8px;height:8px;border-radius:50%;background:var(--cyan);flex-shrink:0"></div><span>Typical turnaround: 1–3 weeks</span></div>
+          <div class="avail-badge"><div style="width:8px;height:8px;border-radius:50%;background:var(--amber);flex-shrink:0"></div><span>Remote collaboration globally</span></div>
+        </div>
+        <h3 style="font-size:20px;margin-bottom:14px;">How it works</h3>
+        <div class="process-steps">
+          <div class="process-step"><div class="step-num">01</div><div class="step-text"><strong>Discovery call</strong>Tell me about your problem and what needs building.</div></div>
+          <div class="process-step"><div class="step-num">02</div><div class="step-text"><strong>Proposal &amp; scope</strong>Clear plan, timeline, and fixed price — no surprises.</div></div>
+          <div class="process-step"><div class="step-num">03</div><div class="step-text"><strong>Build &amp; iterate</strong>Weekly check-ins, working demos, full transparency.</div></div>
+          <div class="process-step"><div class="step-num">04</div><div class="step-text"><strong>Deliver &amp; support</strong>Deployed, documented, and supported post-launch.</div></div>
+        </div>
+        <div style="margin-top:28px;"><a href="mailto:vikhyathraims0901@gmail.com?subject=Freelance Project Inquiry" class="btn-primary" style="width:100%;justify-content:center;">Start a project →</a></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- AI AGENT -->
+<section id="agent">
+  <div class="section-wrap">
+    <div class="agent-wrap">
+      <div class="agent-header">
+        <div class="section-label" style="justify-content:center">Interactive AI</div>
+        <h2 class="section-title reveal" style="margin-bottom:8px">Meet VIK<span style="color:var(--cyan)">AI</span></h2>
+        <p class="agent-desc reveal">My personal AI agent — knows everything about me. Ask anything, or say "draft an email" to enquire about work.</p>
+        <div class="gemini-badge reveal">✦ Powered by Google Gemini 2.0 Flash · Free tier</div>
+      </div>
+
+      </div>
+      <div class="agent-window reveal">
+        <div class="agent-titlebar">
+          <div class="agent-dots"><div class="agent-dot red"></div><div class="agent-dot yellow"></div><div class="agent-dot green"></div></div>
+          <div class="agent-title-text">VIKIAI — Vikhyath's Personal AI Agent</div>
+          <div class="agent-status"><span class="status-dot"></span>online</div>
+        </div>
+        <div class="agent-toolbar">
+          <button class="toolbar-btn" id="voice-toggle-btn" onclick="toggleVoice()">
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>
+            Voice Output: OFF
+          </button>
+          <div class="toolbar-sep"></div>
+          <button class="toolbar-btn" onclick="sendQuickQ('draft a professional email to enquire about working with Vikhyath on a freelance AI project')">
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="M2 7l10 7 10-7"/></svg>
+            Draft Email
+          </button>
+          <div class="toolbar-sep"></div>
+          <button class="toolbar-btn" onclick="clearChat()">
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14H6L5 6"/><path d="M9 6V4h6v2"/></svg>
+            Clear
+          </button>
+        </div>
+        <div class="quick-prompts">
+          <button class="quick-btn" onclick="sendQuickQ(this.textContent)">What projects has Vikhyath built?</button>
+          <button class="quick-btn" onclick="sendQuickQ(this.textContent)">What are his AI/ML skills?</button>
+          <button class="quick-btn" onclick="sendQuickQ(this.textContent)">Tell me about the ISRO work</button>
+          <button class="quick-btn" onclick="sendQuickQ(this.textContent)">Freelance services &amp; pricing?</button>
+          <button class="quick-btn" onclick="sendQuickQ('draft a professional email to enquire about Vikhyath for a freelance AI project')">📧 Draft enquiry email</button>
+        </div>
+        <div class="agent-messages" id="messages">
+          <div class="msg assistant">
+            <div class="msg-avatar">VIK</div>
+            <div class="msg-bubble">
+              Hey! I'm <strong>VIKIAI</strong> — Vikhyath's personal AI, powered by <strong>Google Gemini (free)</strong>.<br><br>
+              I know everything about his experience, projects, skills, and freelance services. You can also ask me to <strong>draft a professional email</strong> and I'll write it ready-to-send. Toggle <strong>Voice Output</strong> above to hear my replies! 🎙️
+            </div>
+          </div>
+        </div>
+        <div class="agent-input-area">
+          <button id="mic-btn" onclick="toggleMic()" title="Voice input (Chrome)">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="23"/><line x1="8" y1="23" x2="16" y2="23"/></svg>
+          </button>
+          <textarea class="agent-input" id="user-input" placeholder="Ask me anything about Vikhyath, or say 'draft an email'…" rows="1" onkeydown="handleKey(event)" oninput="autoResize(this)"></textarea>
+          <button class="agent-send" id="send-btn" onclick="sendMessage()">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- CONTACT -->
+<section id="contact">
+  <div class="section-wrap">
+    <div class="section-label">Get in touch</div>
+    <h2 class="section-title reveal">Let's build<br>something that thinks.</h2>
+    <div class="contact-grid">
+      <div class="contact-links reveal">
+        <a href="mailto:vikhyathraims0901@gmail.com" class="contact-link"><div class="contact-link-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#63b3ed" stroke-width="2"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="M2 7l10 7 10-7"/></svg></div><div><div class="contact-link-label">Email</div><div class="contact-link-value">vikhyathraims0901@gmail.com</div></div><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#4a5568" stroke-width="2"><path d="M5 12h14M12 5l7 7-7 7"/></svg></a>
+        <a href="https://linkedin.com/in/vikhyath-rai-ms" target="_blank" class="contact-link"><div class="contact-link-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#63b3ed" stroke-width="2"><path d="M16 8a6 6 0 016 6v7h-4v-7a2 2 0 00-2-2 2 2 0 00-2 2v7h-4v-7a6 6 0 016-6z"/><rect x="2" y="9" width="4" height="12"/><circle cx="4" cy="4" r="2"/></svg></div><div><div class="contact-link-label">LinkedIn</div><div class="contact-link-value">vikhyath-rai-ms</div></div><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#4a5568" stroke-width="2"><path d="M5 12h14M12 5l7 7-7 7"/></svg></a>
+        <a href="https://github.com/vikhyath1608" target="_blank" class="contact-link"><div class="contact-link-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#63b3ed" stroke-width="2"><path d="M9 19c-5 1.5-5-2.5-7-3m14 6v-3.87a3.37 3.37 0 00-.94-2.61c3.14-.35 6.44-1.54 6.44-7A5.44 5.44 0 0020 4.77 5.07 5.07 0 0019.91 1S18.73.65 16 2.48a13.38 13.38 0 00-7 0C6.27.65 5.09 1 5.09 1A5.07 5.07 0 005 4.77a5.44 5.44 0 00-1.5 3.78c0 5.42 3.3 6.61 6.44 7A3.37 3.37 0 009 18.13V22"/></svg></div><div><div class="contact-link-label">GitHub</div><div class="contact-link-value">vikhyath1608</div></div><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#4a5568" stroke-width="2"><path d="M5 12h14M12 5l7 7-7 7"/></svg></a>
+        <a href="tel:+919008749218" class="contact-link"><div class="contact-link-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#63b3ed" stroke-width="2"><path d="M22 16.92v3a2 2 0 01-2.18 2 19.79 19.79 0 01-8.63-3.07A19.5 19.5 0 013 6.18a2 2 0 012-2.18h3a2 2 0 012 1.72c.127.96.361 1.903.7 2.81a2 2 0 01-.45 2.11L9.09 11a16 16 0 006 6l1.27-1.27a2 2 0 012.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0122 16.92z"/></svg></div><div><div class="contact-link-label">Phone</div><div class="contact-link-value">+91 90087 49218</div></div><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#4a5568" stroke-width="2"><path d="M5 12h14M12 5l7 7-7 7"/></svg></a>
+      </div>
+      <div class="contact-right reveal">
+        <h3>Open to opportunities</h3>
+        <p>I'm actively looking for roles in AI/ML engineering, NLP research, and applied AI. Particularly excited about companies building frontier AI and agentic systems that go to production.</p>
+        <p>Also open for <strong style="color:var(--cyan)">freelance projects</strong> — AI systems, automation pipelines, NLP, full-stack AI apps.</p>
+        <div style="display:flex;flex-direction:column;gap:10px;margin-top:20px;">
+          <div style="display:flex;align-items:center;gap:12px;padding:12px 16px;background:var(--bg3);border:1px solid var(--border);border-radius:var(--radius-sm);"><div class="badge-dot"></div><span style="font-family:var(--font-mono);font-size:12px;color:var(--text-muted)">Available for full-time &amp; freelance</span></div>
+          <div style="display:flex;align-items:center;gap:12px;padding:12px 16px;background:var(--bg3);border:1px solid var(--border);border-radius:var(--radius-sm);">📍<span style="font-family:var(--font-mono);font-size:12px;color:var(--text-muted)">Hyderabad / Remote / Open to relocation</span></div>
+        </div>
+        <div style="margin-top:20px;"><a href="mailto:vikhyathraims0901@gmail.com" class="btn-primary" style="width:100%;justify-content:center;">Send me an email →</a></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="footer-text">Built by <span>Vikhyath Rai MS</span> · 2025</div>
+  <div class="footer-text">// <span>building things that think</span></div>
+</footer>
+
+<script>
+// ╋╋╋╋╋╋╋╋╋╋╋╋╋╋╋╋╋╋╋╋╋╋╋╋╋╋╋╋╋╋╋╋╋╋╋╋╋╋╋╋╋╋╋╋╋╋╋╋╋╋╋╋╋
+// VIKIAI CONFIG
+
+// ─── NEURAL CANVAS ───
+const canvas=document.getElementById('neural-canvas'),ctx=canvas.getContext('2d');
+let nodes=[];
+function resize(){canvas.width=window.innerWidth;canvas.height=window.innerHeight;}
+function initNodes(){nodes=[];const c=Math.floor((canvas.width*canvas.height)/16000);for(let i=0;i<c;i++)nodes.push({x:Math.random()*canvas.width,y:Math.random()*canvas.height,vx:(Math.random()-0.5)*0.35,vy:(Math.random()-0.5)*0.35,r:Math.random()*2+0.8});}
+function drawNeural(){ctx.clearRect(0,0,canvas.width,canvas.height);nodes.forEach(n=>{n.x+=n.vx;n.y+=n.vy;if(n.x<0||n.x>canvas.width)n.vx*=-1;if(n.y<0||n.y>canvas.height)n.vy*=-1;ctx.beginPath();ctx.arc(n.x,n.y,n.r,0,Math.PI*2);ctx.fillStyle='rgba(99,179,237,0.55)';ctx.fill();});for(let i=0;i<nodes.length;i++)for(let j=i+1;j<nodes.length;j++){const dx=nodes[i].x-nodes[j].x,dy=nodes[i].y-nodes[j].y,d=Math.sqrt(dx*dx+dy*dy);if(d<130){ctx.beginPath();ctx.moveTo(nodes[i].x,nodes[i].y);ctx.lineTo(nodes[j].x,nodes[j].y);ctx.strokeStyle=`rgba(99,179,237,${(1-d/130)*0.25})`;ctx.lineWidth=0.5;ctx.stroke();}}requestAnimationFrame(drawNeural);}
+window.addEventListener('resize',()=>{resize();initNodes();});resize();initNodes();drawNeural();
+
+// ─── PROGRESS BAR ───
+window.addEventListener('scroll',()=>{const st=window.scrollY,h=document.body.scrollHeight-window.innerHeight;const pb=document.getElementById('progress-bar');if(pb)pb.style.width=(st/h*100)+'%';},{passive:true});
+
+
+
+// hamburger removed
+
+// ─── REVEAL ───
+const ro=new IntersectionObserver(e=>{e.forEach(x=>{if(x.isIntersecting)x.target.classList.add('visible');});},{threshold:0.08});
+document.querySelectorAll('.reveal').forEach(el=>ro.observe(el));
+
+// ─── GEMINI AI AGENT ───
+const SYS=`You are VIKIAI, the personal AI assistant for Vikhyath Rai MS. Represent him professionally and warmly. Be enthusiastic about AI.
+
+VIKHYATH'S PROFILE:
+Location: Puttur, Karnataka → now Hyderabad. Email: vikhyathraims0901@gmail.com. Phone: +91-9008749218. LinkedIn: vikhyath-rai-ms. GitHub: vikhyath1608. Quote: "building things that think".
+Education: B.E. CSE, Alva's Institute, Moodbidri. CGPA 9.18. Graduated June 2025.
+
+JOBS:
+1. Associate System Analyst, Solugenix India, Hyderabad (July 2025–present): Python automation for global investment firm → eliminated 6+ hours/day manual ops, replaced 2 FTEs across 5-6 teams. Multi-stage pandas+win32com pipeline → deployed as GUI executable. AI incident assistant using OpenAI GPT + NLP + knowledge base → production testing.
+2. Research Engg Trainee, LogicHive, Mangalore (Feb–May 2025): Scraped 10K+ company profiles via Selenium Grid+Celery+Docker. AI video editor FastAPI+React+Whisper+ElevenLabs+FFMPEG → production. 
+3. Research Intern, ISRO NRSC, Hyderabad (May–Jun 2024): NLP pipeline 1000+ RSS daily, MarianMT+BART. DistilBERT 95%+ accuracy F1=1.0, BERT NER+OpenCage geocoding, Flask+Folium maps → delivered to ISRO.
+4. Cloud Intern, Venture Soft-Tech, Bangalore (Oct–Dec 2023): AWS/Azure/GCP, bus-finder app on EC2.
+
+PROJECTS:
+- Trust-Ad (Dec 2025–Jan 2026): Privacy-preserving ads, all ML on-device, 5-level cascade (scikit-learn+sentence-transformers+ChromaDB+Llama 3.1), 2.5x CPM, React+TypeScript+FastAPI+SQLite.
+- Lightning Damage Extractor (ISRO project, May 2024): see above.
+- Lexi-Act (April 2025, in progress): Voice-driven large action model, speech recognition+NLP+automation.
+
+SKILLS: Python, JS/TS, FastAPI, Flask, React, pandas, scikit-learn, sentence-transformers, Selenium, Docker, Celery, FFMPEG, Folium, SQLAlchemy | LLMs, NLP, DistilBERT, BERT, BART, MarianMT, GPT API, Whisper, ElevenLabs, ChromaDB, HuggingFace | SQLite/MySQL/PostgreSQL/MSSQL | Git, Splunk, ServiceNow, UiPath, AWS/Azure/GCP.
+Certifications: Python Foundation (Infosys), Cloud Core (LinkedIn), RPA Developer (UiPath), Java Developer (Infosys).
+
+FREELANCE: Available now. Remote globally. Turnaround 1-3 weeks.
+- AI/NLP Solutions: custom LLM, NLP pipelines, RAG, chatbots → from ₹15,000/project
+- Workflow Automation: Python pipelines, ETL, scraping, RPA → from ₹10,000/project  
+- ML Model Development: custom models, HuggingFace fine-tuning → from ₹20,000/project
+- Full-stack AI Apps: FastAPI+React, production-ready → from ₹25,000/project
+
+AVAILABILITY: Open to full-time AI/ML engineering, NLP research, applied AI. Hyderabad/remote/relocation. Also actively taking freelance projects.
+
+EMAIL DRAFTING — CRITICAL INSTRUCTION:
+When user asks to "draft an email", "write an email", "compose an email", "enquire about", "contact Vikhyath", "hire Vikhyath", or similar — you MUST produce a complete professional email using EXACTLY this format (include these exact markers):
+
+[EMAIL_DRAFT_START]
+Subject: [subject here]
+
+Dear Vikhyath,
+
+[email body here]
+
+Best regards,
+[Your Name]
+[Your Company / Role]
+[EMAIL_DRAFT_END]
+
+Make the email professional, warm, and specific. Tailor it to the type of work mentioned. Always include this block — never say "here's a template", just write the full email.
+
+For general questions: friendly, concise, enthusiastic. Use **bold** for key terms. Keep answers focused.`;
+
+let chatHist=[],voiceOn=false,recog=null,isRec=false;
+
+
+
+function toggleVoice(){
+  voiceOn=!voiceOn;
+  const b=document.getElementById('voice-toggle-btn');
+  b.classList.toggle('active',voiceOn);
+  b.innerHTML=`<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg> Voice Output: ${voiceOn?'ON':'OFF'}`;
+  if(!voiceOn&&window.speechSynthesis)window.speechSynthesis.cancel();
+}
+
+function speakText(txt){
+  if(!voiceOn||!window.speechSynthesis)return;
+  window.speechSynthesis.cancel();
+  const clean=txt.replace(/\[EMAIL_DRAFT_START\][\s\S]*?\[EMAIL_DRAFT_END\]/g,'I\'ve drafted an email for you — check the card above.')
+    .replace(/\*\*(.*?)\*\*/g,'$1').replace(/[*_`#]/g,'').trim().substring(0,600);
+  const u=new SpeechSynthesisUtterance(clean);
+  u.rate=1.0;u.pitch=1.05;u.volume=1;
+  const vs=window.speechSynthesis.getVoices();
+  const pref=vs.find(v=>v.name.includes('Google UK English Female')||v.name.includes('Google')||v.name.includes('Natural'));
+  if(pref)u.voice=pref;
+  const ind=document.getElementById('current-speak-ind');
+  const sb=document.getElementById('current-stop-btn');
+  u.onstart=()=>{if(ind)ind.classList.add('active');if(sb)sb.classList.add('visible');};
+  u.onend=()=>{if(ind)ind.classList.remove('active');if(sb)sb.classList.remove('visible');};
+  window.speechSynthesis.speak(u);
+}
+
+function stopSpeak(){if(window.speechSynthesis)window.speechSynthesis.cancel();}
+
+function toggleMic(){
+  if(!('webkitSpeechRecognition'in window||'SpeechRecognition'in window)){alert('Voice input works best in Chrome.');return;}
+  const SR=window.SpeechRecognition||window.webkitSpeechRecognition,mb=document.getElementById('mic-btn');
+  if(isRec){if(recog)recog.stop();isRec=false;mb.classList.remove('recording');return;}
+  recog=new SR();recog.continuous=false;recog.interimResults=false;recog.lang='en-IN';
+  recog.onstart=()=>{isRec=true;mb.classList.add('recording');};
+  recog.onresult=e=>{const t=e.results[0][0].transcript;document.getElementById('user-input').value=t;autoResize(document.getElementById('user-input'));setTimeout(sendMessage,300);};
+  recog.onerror=recog.onend=()=>{isRec=false;mb.classList.remove('recording');};
+  recog.start();
+}
+
+async function sendMessage(){
+  const inp=document.getElementById('user-input'),text=inp.value.trim();
+  if(!text)return;
+  appendMsg('user',text);inp.value='';autoResize(inp);
+  const btn=document.getElementById('send-btn');btn.disabled=true;
+  showTyping();
+  chatHist.push({role:'user',parts:[{text}]});
+  try{
+    let reply='';
+    const res=await fetch('/api/chat',{
+      method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({messages:chatHist,system:SYS})
+    });
+    if(!res.ok){
+      const err=await res.json().catch(()=>({}));
+      hideTyping();
+      appendMsg('assistant','⚠️ '+(err.error||'Something went wrong. Please try again.'));
+      btn.disabled=false;
+      return;
+    }
+    const d=await res.json();
+    reply=d.reply||'Empty response — try again!';
+    chatHist.push({role:'model',parts:[{text:reply}]});
+    hideTyping();
+    appendMsg('assistant',reply);
+    speakText(reply);
+  }catch(e){hideTyping();appendMsg('assistant','⚠️ Error: '+e.message+'. Check your API key.');}
+  btn.disabled=false;
+}
+
+function appendMsg(role,text){
+  const msgs=document.getElementById('messages');
+  const isEmail=text.includes('[EMAIL_DRAFT_START]');
+  const div=document.createElement('div');div.className=`msg ${role}`;
+  const av=document.createElement('div');av.className='msg-avatar';av.textContent=role==='assistant'?'VIK':'YOU';
+  const bub=document.createElement('div');bub.className='msg-bubble';
+  const sid='si-'+Date.now();
+  if(isEmail){
+    const pre=text.split('[EMAIL_DRAFT_START]')[0].trim();
+    const ec=text.match(/\[EMAIL_DRAFT_START\]([\s\S]*?)\[EMAIL_DRAFT_END\]/)?.[1]?.trim()||'';
+    let h='';
+    if(pre)h+=`<p style="margin-bottom:10px">${pre.replace(/\*\*(.*?)\*\*/g,'<strong>$1</strong>')}</p>`;
+    h+=`<div class="email-draft"><div class="email-draft-header"><span>📧 EMAIL DRAFT — READY TO COPY &amp; SEND</span><button class="copy-email-btn" onclick="copyEmail(this)">Copy</button></div><pre>${escHtml(ec)}</pre></div>`;
+    h+=`<div class="speak-row"><div class="speak-indicator" id="${sid}"><div class="speak-bar"></div><div class="speak-bar"></div><div class="speak-bar"></div><div class="speak-bar"></div><div class="speak-bar"></div>&nbsp;speaking</div><button class="stop-speak-btn" id="stop-${sid}" onclick="stopSpeak()">■ stop</button></div>`;
+    bub.innerHTML=h;
+  } else {
+    let h=text.replace(/\*\*(.*?)\*\*/g,'<strong>$1</strong>').replace(/\n/g,'<br>');
+    h+=`<div class="speak-row"><div class="speak-indicator" id="${sid}"><div class="speak-bar"></div><div class="speak-bar"></div><div class="speak-bar"></div><div class="speak-bar"></div><div class="speak-bar"></div>&nbsp;speaking</div><button class="stop-speak-btn" id="stop-${sid}" onclick="stopSpeak()">■ stop</button></div>`;
+    bub.innerHTML=h;
+  }
+  // Set current speak indicator IDs for speakText to find
+  document.getElementById('current-speak-ind')?.removeAttribute('id');
+  document.getElementById('current-stop-btn')?.removeAttribute('id');
+  div.appendChild(av);div.appendChild(bub);msgs.appendChild(div);
+  msgs.scrollTop=msgs.scrollHeight;
+  const newInd=document.getElementById(sid),newStop=document.getElementById('stop-'+sid);
+  if(newInd)newInd.id='current-speak-ind';
+  if(newStop)newStop.id='current-stop-btn';
+}
+
+function escHtml(s){return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');}
+
+function copyEmail(btn){
+  const pre=btn.closest('.email-draft').querySelector('pre');
+  navigator.clipboard.writeText(pre.textContent).then(()=>{btn.textContent='Copied! ✓';setTimeout(()=>btn.textContent='Copy',2500);});
+}
+function showTyping(){
+  let t=document.getElementById('ti');
+  if(!t){t=document.createElement('div');t.id='ti';const w=document.createElement('div');w.className='msg assistant';const a=document.createElement('div');a.className='msg-avatar';a.textContent='VIK';const d=document.createElement('div');d.className='agent-typing active';d.innerHTML='<div class="typing-dot"></div><div class="typing-dot"></div><div class="typing-dot"></div>';w.appendChild(a);w.appendChild(d);t.appendChild(w);document.getElementById('messages').appendChild(t);}
+  t.style.display='block';document.getElementById('messages').scrollTop=document.getElementById('messages').scrollHeight;
+}
+function hideTyping(){const t=document.getElementById('ti');if(t)t.remove();}
+function clearChat(){chatHist=[];if(window.speechSynthesis)window.speechSynthesis.cancel();document.getElementById('messages').innerHTML='<div class="msg assistant"><div class="msg-avatar">VIK</div><div class="msg-bubble">Chat cleared! Ready for new questions 🤖</div></div>';}
+function handleKey(e){if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();sendMessage();}}
+function autoResize(el){el.style.height='auto';el.style.height=Math.min(el.scrollHeight,120)+'px';}
+function sendQuickQ(t){document.getElementById('user-input').value=t;sendMessage();}
+</script>
+
+<!-- FLOATING ROBOT BUDDY -->
+<div id="robo-wrap">
+  <canvas id="robo-line-canvas"></canvas>
+  <div id="robo" onclick="roboChat()" title="Chat with VIKIAI">
+    <svg id="robo-svg" width="64" height="64" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <!-- Antenna -->
+      <line x1="32" y1="4" x2="32" y2="13" stroke="#63b3ed" stroke-width="2" stroke-linecap="round"/>
+      <circle cx="32" cy="3" r="2.5" fill="#63b3ed"/>
+      <!-- Head -->
+      <rect x="12" y="13" width="40" height="26" rx="8" fill="#0f1629" stroke="#63b3ed" stroke-width="1.5"/>
+      <!-- Eyes -->
+      <rect x="18" y="20" width="10" height="8" rx="3" fill="#63b3ed" opacity="0.9"/>
+      <rect x="36" y="20" width="10" height="8" rx="3" fill="#63b3ed" opacity="0.9"/>
+      <!-- Eye pupils -->
+      <circle cx="23" cy="24" r="2.5" fill="#050810" id="robo-pupil-l"/>
+      <circle cx="41" cy="24" r="2.5" fill="#050810" id="robo-pupil-r"/>
+      <!-- Mouth -->
+      <path id="robo-mouth" d="M22 34 Q32 40 42 34" stroke="#68d391" stroke-width="2" stroke-linecap="round" fill="none"/>
+      <!-- Neck -->
+      <rect x="28" y="39" width="8" height="5" rx="2" fill="#0f1629" stroke="#63b3ed" stroke-width="1"/>
+      <!-- Body -->
+      <rect x="16" y="44" width="32" height="16" rx="6" fill="#0f1629" stroke="#63b3ed" stroke-width="1.5"/>
+      <!-- Chest light -->
+      <circle cx="32" cy="52" r="4" fill="#63b3ed" opacity="0.3" id="robo-chest"/>
+      <circle cx="32" cy="52" r="2" fill="#63b3ed" id="robo-chest-inner"/>
+      <!-- Arm left -->
+      <rect x="6" y="45" width="8" height="12" rx="4" fill="#0f1629" stroke="#63b3ed" stroke-width="1.5"/>
+      <!-- Arm right -->
+      <rect x="50" y="45" width="8" height="12" rx="4" fill="#0f1629" stroke="#63b3ed" stroke-width="1.5"/>
+    </svg>
+    <div id="robo-label">VIKIAI</div>
+    <div id="robo-pulse"></div>
+  </div>
+  <div id="robo-bubble" onclick="roboChat()">
+    <span id="robo-bubble-text">Ask me anything! 👋</span>
+  </div>
+</div>
+
+<style>
+#robo-wrap{position:fixed;z-index:500;pointer-events:none;}
+#robo-line-canvas{position:fixed;top:0;left:0;width:100%;height:100%;pointer-events:none;z-index:498;}
+#robo{
+  position:fixed;bottom:32px;right:32px;
+  width:72px;height:72px;
+  background:rgba(10,15,30,0.92);
+  border:1.5px solid rgba(99,179,237,0.6);
+  border-radius:16px;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;
+  cursor:pointer;pointer-events:all;
+  box-shadow:0 0 24px rgba(99,179,237,0.25),0 0 60px rgba(99,179,237,0.08);
+  transition:transform 0.2s,box-shadow 0.2s;
+  backdrop-filter:blur(10px);
+  z-index:500;
+}
+#robo:hover{transform:scale(1.08);box-shadow:0 0 36px rgba(99,179,237,0.5),0 0 80px rgba(99,179,237,0.15);}
+#robo-svg{width:44px;height:44px;}
+#robo-label{font-family:'Space Mono',monospace;font-size:8px;color:#63b3ed;letter-spacing:0.1em;margin-top:-2px;}
+#robo-pulse{
+  position:absolute;inset:-4px;border-radius:18px;
+  border:1px solid rgba(99,179,237,0.4);
+  animation:roboPulse 2.5s ease-in-out infinite;
+  pointer-events:none;
+}
+@keyframes roboPulse{0%,100%{transform:scale(1);opacity:0.6;}50%{transform:scale(1.08);opacity:0;}}
+#robo-bubble{
+  position:fixed;bottom:116px;right:24px;
+  background:rgba(10,15,30,0.95);
+  border:1px solid rgba(99,179,237,0.5);
+  border-radius:12px 12px 4px 12px;
+  padding:10px 14px;max-width:200px;
+  font-family:'Space Mono',monospace;font-size:11px;color:#e2e8f0;
+  line-height:1.5;white-space:nowrap;
+  box-shadow:0 8px 32px rgba(0,0,0,0.5);
+  cursor:pointer;pointer-events:all;
+  opacity:0;transform:translateY(8px) scale(0.95);
+  transition:all 0.35s cubic-bezier(0.34,1.56,0.64,1);
+  z-index:499;
+}
+#robo-bubble.visible{opacity:1;transform:translateY(0) scale(1);}
+#robo-bubble::after{
+  content:'';position:absolute;bottom:-6px;right:18px;
+  width:10px;height:10px;
+  background:rgba(10,15,30,0.95);
+  border-right:1px solid rgba(99,179,237,0.5);
+  border-bottom:1px solid rgba(99,179,237,0.5);
+  transform:rotate(45deg);
+}
+</style>
+
+<script>
+// ─── FLOATING ROBOT ───
+const roboEl=document.getElementById('robo');
+const bubbleEl=document.getElementById('robo-bubble');
+const bubbleText=document.getElementById('robo-bubble-text');
+const lineCanvas=document.getElementById('robo-line-canvas');
+const lctx=lineCanvas.getContext('2d');
+
+const bubbleMsgs=[
+  "Ask me anything! 👋",
+  "Curious about Vikhyath? 🤖",
+  "I know everything about him!",
+  "Need an AI system built? ⚡",
+  "Click to chat with VIKIAI",
+  "Freelance? Let's talk! 💡",
+  "Building things that think ✦",
+];
+
+let bubbleIdx=0,bubbleTimer,lineAnim,roboFloat=0,roboDir=1;
+let agentDot={x:0,y:0};
+
+function resizeLine(){lineCanvas.width=window.innerWidth;lineCanvas.height=window.innerHeight;}
+resizeLine();window.addEventListener('resize',resizeLine);
+
+function getRoboCenterPos(){
+  const r=roboEl.getBoundingClientRect();
+  return{x:r.left+r.width/2,y:r.top+r.height/2};
+}
+
+function getAgentPos(){
+  const agentSec=document.getElementById('agent');
+  if(!agentSec)return{x:window.innerWidth*0.5,y:window.innerHeight*0.5};
+  const tw=document.querySelector('.agent-title-text');
+  if(tw){const r=tw.getBoundingClientRect();return{x:r.left+r.width/2,y:r.top+r.height/2};}
+  const r=agentSec.getBoundingClientRect();
+  return{x:r.left+r.width*0.5,y:r.top+r.height*0.3};
+}
+
+function drawLine(){
+  lctx.clearRect(0,0,lineCanvas.width,lineCanvas.height);
+  const rp=getRoboCenterPos();
+  const ap=getAgentPos();
+  // Only draw if agent section is somewhat in view
+  const agentSec=document.getElementById('agent');
+  const ar=agentSec?agentSec.getBoundingClientRect():null;
+  if(ar&&ar.bottom<-200||ar&&ar.top>lineCanvas.height+200){return;}
+
+  // Animated dashed line with flowing particles
+  const t=Date.now()/1000;
+  const dx=ap.x-rp.x,dy=ap.y-rp.y,len=Math.sqrt(dx*dx+dy*dy);
+  if(len<80)return;
+
+  // Draw gradient line
+  const grad=lctx.createLinearGradient(rp.x,rp.y,ap.x,ap.y);
+  grad.addColorStop(0,'rgba(99,179,237,0.7)');
+  grad.addColorStop(0.5,'rgba(183,148,244,0.4)');
+  grad.addColorStop(1,'rgba(99,179,237,0.15)');
+  lctx.save();
+  lctx.setLineDash([8,12]);
+  lctx.lineDashOffset=-t*30;
+  lctx.strokeStyle=grad;
+  lctx.lineWidth=1.5;
+  lctx.beginPath();
+  // Bezier curve for organic look
+  const mx=(rp.x+ap.x)/2-60,my=(rp.y+ap.y)/2-40;
+  lctx.moveTo(rp.x,rp.y);
+  lctx.quadraticCurveTo(mx,my,ap.x,ap.y);
+  lctx.stroke();
+  lctx.restore();
+
+  // Flowing dots along path
+  for(let i=0;i<3;i++){
+    const p=((t*0.3+i*0.33)%1);
+    const bx=(1-p)*(1-p)*rp.x+2*(1-p)*p*mx+p*p*ap.x;
+    const by=(1-p)*(1-p)*rp.y+2*(1-p)*p*my+p*p*ap.y;
+    const alpha=(1-Math.abs(p-0.5)*2)*0.9;
+    lctx.beginPath();
+    lctx.arc(bx,by,3,0,Math.PI*2);
+    lctx.fillStyle=`rgba(99,179,237,${alpha})`;
+    lctx.fill();
+  }
+
+  // Small endpoint dot at agent
+  lctx.beginPath();
+  lctx.arc(ap.x,ap.y,5,0,Math.PI*2);
+  lctx.fillStyle='rgba(99,179,237,0.3)';
+  lctx.fill();
+  lctx.beginPath();
+  lctx.arc(ap.x,ap.y,2.5,0,Math.PI*2);
+  lctx.fillStyle='rgba(99,179,237,0.9)';
+  lctx.fill();
+
+  lineAnim=requestAnimationFrame(drawLine);
+}
+
+// Gentle float animation
+function floatRobo(){
+  roboFloat+=0.02*roboDir;
+  if(roboFloat>1||roboFloat<-1)roboDir*=-1;
+  roboEl.style.transform=`translateY(${roboFloat*5}px)`;
+  // Animate chest light
+  const cl=document.getElementById('robo-chest');
+  if(cl)cl.setAttribute('opacity',0.2+0.3*Math.sin(Date.now()/600+1));
+  // Animate eyes (subtle blink every ~4s)
+  const now=Date.now();
+  const blink=now%4000<120;
+  const pl=document.getElementById('robo-pupil-l'),pr=document.getElementById('robo-pupil-r');
+  if(pl)pl.setAttribute('ry',blink?'0.5':'2.5'),pl.setAttribute('r',blink?'0.5':'2.5');
+  if(pr)pr.setAttribute('r',blink?'0.5':'2.5');
+  requestAnimationFrame(floatRobo);
+}
+
+// Bubble cycling
+function cycleBubble(){
+  bubbleEl.classList.remove('visible');
+  setTimeout(()=>{
+    bubbleIdx=(bubbleIdx+1)%bubbleMsgs.length;
+    bubbleText.textContent=bubbleMsgs[bubbleIdx];
+    bubbleEl.classList.add('visible');
+  },400);
+  bubbleTimer=setTimeout(cycleBubble,4000);
+}
+
+// Show bubble after 1.5s
+setTimeout(()=>{bubbleEl.classList.add('visible');bubbleTimer=setTimeout(cycleBubble,4000);},1500);
+
+// Start animations
+floatRobo();
+drawLine();
+// Restart line draw on scroll
+window.addEventListener('scroll',()=>{cancelAnimationFrame(lineAnim);drawLine();},{passive:true});
+
+function roboChat(){
+  const agentSec=document.getElementById('agent');
+  if(agentSec){agentSec.scrollIntoView({behavior:'smooth',block:'start'});}
+  setTimeout(()=>{const inp=document.getElementById('user-input');if(inp)inp.focus();},700);
+  // Brief excited animation
+  roboEl.style.transform='scale(1.15) translateY(-4px)';
+  setTimeout(()=>roboEl.style.transform='',300);
+}
+</script>
+</body>
+</html>

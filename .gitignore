@@ -1,0 +1,18 @@
+# Environment variables — NEVER commit this
+.env
+.env.local
+.env.development.local
+.env.test.local
+.env.production.local
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# Editor
+.vscode/
+.idea/
+
+# Node (if ever needed)
+node_modules/
+.vercel
